@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sermon on the Mount Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'garamond': ['EB Garamond', 'serif'],
+                        'inter': ['Inter', 'sans-serif']
+                    },
+                    colors: {
+                        'ivory': '#faf9f6',
+                        'charcoal': '#2d3748',
+                        'gold': '#d4af37',
+                        'forest': '#2d5016'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-ivory text-gray-900 font-garamond transition-colors duration-300" id="body">
+    <!-- Header -->
+    <header class="sticky top-0 bg-ivory/95 backdrop-blur-sm border-b border-gray-200 z-50">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex justify-between items-center">
+            <h1 class="text-lg sm:text-2xl font-semibold text-gray-800 truncate">Sermon on the Mount</h1>
+            <div class="flex items-center gap-2 sm:gap-4">
+                <button id="darkModeToggle" class="p-2 rounded-lg hover:bg-gray-100 active:bg-gray-200 transition-colors touch-manipulation">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+                    </svg>
+                </button>
+                <button id="exportNotes" class="px-3 py-2 sm:px-4 bg-forest text-white rounded-lg hover:bg-forest/80 active:bg-forest/90 transition-colors font-inter text-xs sm:text-sm touch-manipulation">
+                    <span class="hidden sm:inline">Export Notes</span>
+                    <span class="sm:hidden">Export</span>
+                </button>
+            </div>
+        </div>
+        <!-- Progress Bar -->
+        <div class="w-full h-1 bg-gray-200">
+            <div id="progressBar" class="h-full bg-gold transition-all duration-300" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-8">
+        <div class="prose prose-base sm:prose-lg max-w-none" id="scriptureContent">
+            <!-- Scripture passages will be loaded here -->
+        </div>
+    </main>
+
+    <!-- Reflection Modal -->
+    <div id="reflectionModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-2 sm:p-4">
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] sm:max-h-[80vh] overflow-hidden mx-2 sm:mx-0">
+                <div class="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg sm:text-xl font-semibold font-inter pr-2" id="reflectionTitle">Personal Reflection</h3>
+                        <button id="closeReflection" class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 rounded-lg touch-manipulation flex-shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-4 sm:p-6 overflow-y-auto">
+                    <div class="mb-4">
+                        <p class="text-sm text-gray-600 dark:text-gray-400 font-inter mb-2">Passage:</p>
+                        <p class="text-gray-800 dark:text-gray-200 italic text-sm sm:text-base" id="reflectionPassage"></p>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 font-inter mb-2">
+                            Your Reflection:
+                        </label>
+                        <textarea 
+                            id="reflectionText" 
+                            rows="6" 
+                            class="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-gold focus:border-transparent dark:bg-gray-700 dark:text-white resize-none text-sm sm:text-base"
+                            placeholder="How does this teaching speak to your heart? What practical steps can you take to live this out?"
+                        ></textarea>
+                    </div>
+                    <div class="flex justify-end gap-3">
+                        <button id="saveReflection" class="px-4 sm:px-6 py-2 bg-forest text-white rounded-lg hover:bg-forest/80 active:bg-forest/90 transition-colors font-inter text-sm sm:text-base touch-manipulation">
+                            Save Reflection
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Scripture data with commentary
+        const scriptureData = [
+            {
+                id: 'beatitudes',
+                chapter: 5,
+                verses: '3-12',
+                title: 'The Beatitudes',
+                text: 'Blessed are the poor in spirit, for theirs is the kingdom of heaven. Blessed are those who mourn, for they will be comforted. Blessed are the meek, for they will inherit the earth. Blessed are those who hunger and thirst for righteousness, for they will be filled. Blessed are the merciful, for they will be shown mercy. Blessed are the pure in heart, for they will see God. Blessed are the peacemakers, for they will be called children of God. Blessed are those who are persecuted because of righteousness, for theirs is the kingdom of heaven. Blessed are you when people insult you, persecute you and falsely say all kinds of evil against you because of me. Rejoice and be glad, because great is your reward in heaven, for in the same way they persecuted the prophets who were before you.',
+                commentary: 'The Beatitudes present a radical reversal of worldly values. Jesus declares blessed those whom the world often considers unfortunate or weak. This teaching establishes the character of kingdom citizens.',
+                churchFathers: 'St. John Chrysostom: "He did not say \'Blessed are those who are persecuted for any reason,\' but \'for righteousness\' sake.\' For it is not the suffering, but the cause of it, that makes the martyr." St. Augustine: "The poor in spirit are rightly understood to mean the humble and God-fearing, that is, those who have not the spirit which puffeth up."',
+                reflection: 'Which beatitude challenges you most? How can you cultivate these kingdom characteristics in your daily life?'
+            },
+            {
+                id: 'salt-light',
+                chapter: 5,
+                verses: '13-16',
+                title: 'Salt and Light',
+                text: 'You are the salt of the earth. But if the salt loses its saltiness, how can it be made salty again? It is no longer good for anything, except to be thrown out and trampled underfoot. You are the light of the world. A town built on a hill cannot be hidden. Neither do people light a lamp and put it under a bowl. Instead they put it on its stand, and it gives light to everyone in the house. In the same way, let your light shine before others, that they may see your good deeds and glorify your Father in heaven.',
+                commentary: 'Jesus uses two powerful metaphors to describe the influence of his followers. Salt preserves and flavors; light illuminates and guides. Both are meant to have a transformative effect on their environment.',
+                churchFathers: 'St. John Chrysostom: "Do you see how the disciples are superior to the teachers of the Jews? For they were to be teachers not of Palestine alone, but of the whole world; not of visible things, but of things spiritual." St. Jerome: "Salt seasons all food and preserves flesh from putrefaction. So you who are the salt of the earth must season with heavenly wisdom all who have believed."',
+                reflection: 'How are you being salt and light in your community? What might be dimming your light or diluting your saltiness?'
+            },
+            {
+                id: 'law-fulfillment',
+                chapter: 5,
+                verses: '17-20',
+                title: 'Fulfillment of the Law',
+                text: 'Do not think that I have come to abolish the Law or the Prophets; I have not come to abolish them but to fulfill them. For truly I tell you, until heaven and earth disappear, not the smallest letter, not the least stroke of a pen, will by any means disappear from the Law until everything is accomplished. Therefore anyone who sets aside one of the least of these commands and teaches others accordingly will be called least in the kingdom of heaven, but whoever practices and teaches these commands will be called great in the kingdom of heaven. For I tell you that unless your righteousness surpasses that of the Pharisees and the teachers of the law, you will certainly not enter the kingdom of heaven.',
+                commentary: 'Jesus clarifies his relationship to the Hebrew Scriptures. He comes not to destroy but to complete and perfect the law\'s intent, revealing its deeper spiritual meaning.',
+                churchFathers: 'St. Augustine: "The Lord came not to destroy the Law, but to fulfill it; not by adding what was wanting to it, but by doing what it commanded." St. John Chrysostom: "He fulfilled it, by transgressing none of the things therein, and by doing all things that were written; which thing He expresses by saying, \'It becometh us to fulfill all righteousness.\'"',
+                reflection: 'What does it mean for your righteousness to surpass that of the religious leaders? How do you balance grace and obedience?'
+            },
+            {
+                id: 'anger-murder',
+                chapter: 5,
+                verses: '21-26',
+                title: 'Anger and Murder',
+                text: 'You have heard that it was said to the people long ago, "You shall not murder, and anyone who murders will be subject to judgment." But I tell you that anyone who is angry with a brother or sister will be subject to judgment. Again, anyone who says to a brother or sister, "Raca," is answerable to the court. And anyone who says, "You fool!" will be in danger of the fire of hell. Therefore, if you are offering your gift at the altar and there remember that your brother or sister has something against you, leave your gift there in front of the altar. First go and be reconciled to them; then come and offer your gift. Settle matters quickly with your adversary who is taking you to court.',
+                commentary: 'Jesus reveals that the law\'s true intent goes beyond external actions to the heart\'s attitudes. Murder begins with anger and contempt. Reconciliation takes priority over religious ritual.',
+                churchFathers: 'St. John Chrysostom: "For since He had said that \'whoever shall break the least commandment shall be called least,\' He shows that He so far from breaking, doth rather intensify them." St. Augustine: "The righteousness of the Pharisees was that they should not kill; the righteousness of those who enter the kingdom of God is that they be not even angry without cause."',
+                reflection: 'Is there someone you need to reconcile with? How can you address anger before it grows into something destructive?'
+            },
+            {
+                id: 'adultery-lust',
+                chapter: 5,
+                verses: '27-30',
+                title: 'Adultery and Lust',
+                text: 'You have heard that it was said, "You shall not commit adultery." But I tell you that anyone who looks at a woman lustfully has already committed adultery with her in his heart. If your right eye causes you to stumble, gouge it out and throw it away. It is better for you to lose one part of your body than for your whole body to be thrown into hell. And if your right hand causes you to stumble, cut it off and throw it away. It is better for you to lose one part of your body than for your whole body to go into hell.',
+                commentary: 'Jesus addresses the heart\'s purity, showing that adultery begins with lustful thoughts. His radical language emphasizes the seriousness of sin and the need for decisive action against temptation.',
+                churchFathers: 'St. John Chrysostom: "He that looketh on a woman to lust after her, hath committed adultery with her already in his heart. That is, he who continueth in looking and in lusting. For He said not, \'whosoever shall look,\' but \'whosoever looketh,\' so as to make a habit of it." St. Jerome: "The look is free, the added look is deliberate, the third look is insolent."',
+                reflection: 'What practical steps can you take to guard your heart and mind? How do you handle temptation in your life?'
+            },
+            {
+                id: 'divorce',
+                chapter: 5,
+                verses: '31-32',
+                title: 'Divorce',
+                text: 'It has been said, "Anyone who divorces his wife must give her a certificate of divorce." But I tell you that anyone who divorces his wife, except for sexual immorality, makes her the victim of adultery, and anyone who marries a divorced woman commits adultery.',
+                commentary: 'Jesus addresses the casual attitude toward divorce in his culture, emphasizing God\'s original design for marriage as a permanent covenant. He shows compassion while upholding the ideal.',
+                churchFathers: 'St. John Chrysostom: "What then, if she be contentious and extravagant? Even so endure it. For this is what especially makes a marriage, the being one flesh, not the cohabitation only, nor the intercourse, but the oneness." St. Augustine: "It is one thing to be compelled by necessity, another to be allured by lust."',
+                reflection: 'How can you strengthen the relationships and commitments in your life? What does covenant faithfulness look like in your context?'
+            },
+            {
+                id: 'oaths',
+                chapter: 5,
+                verses: '33-37',
+                title: 'Oaths and Truthfulness',
+                text: 'Again, you have heard that it was said to the people long ago, "Do not break your oath, but fulfill to the Lord the vows you have made." But I tell you, do not swear an oath at all: either by heaven, for it is God\'s throne; or by the earth, for it is his footstool; or by Jerusalem, for it is the city of the Great King. And do not swear by your head, for you cannot make even one hair white or black. All you need to say is simply "Yes" or "No"; anything beyond this comes from the evil one.',
+                commentary: 'Jesus calls for simple honesty that makes oaths unnecessary. When our character is trustworthy, our simple word should be sufficient. This teaches integrity in all communication.',
+                churchFathers: 'St. John Chrysostom: "But what means, \'Let your speech be yea, yea; nay, nay?\' That is, be so truthful, that your bare word may be trusted more than another\'s oath." St. Jerome: "The necessity of swearing indicates either a lack of faith in him to whom you swear, or a consciousness of your own faithlessness."',
+                reflection: 'How reliable is your word? Do people trust what you say without needing additional assurances?'
+            },
+            {
+                id: 'retaliation',
+                chapter: 5,
+                verses: '38-42',
+                title: 'Love for Enemies',
+                text: 'You have heard that it was said, "Eye for eye, and tooth for tooth." But I tell you, do not resist an evil person. If anyone slaps you on the right cheek, turn to them the other cheek also. And if anyone wants to sue you and take your shirt, hand over your coat as well. If anyone forces you to go one mile, go with them two miles. Give to the one who asks you, and do not turn away from the one who wants to borrow from you.',
+                commentary: 'Jesus transforms the principle of proportional justice into radical generosity. Rather than seeking revenge, his followers respond to evil with unexpected grace and love.',
+                churchFathers: 'St. John Chrysostom: "For nothing so restrains the wrong-doers, as when the injured bear what is done with gentleness." St. Augustine: "These precepts pertain rather to the inward disposition of the heart than to the actions which are done in the sight of men, requiring us to cherish patience along with benevolence in the secret of the heart."',
+                reflection: 'How can you respond to mistreatment with grace? What would it look like to go the extra mile in your relationships?'
+            },
+            {
+                id: 'love-enemies',
+                chapter: 5,
+                verses: '43-48',
+                title: 'Perfect Love',
+                text: 'You have heard that it was said, "Love your neighbor and hate your enemy." But I tell you, love your enemies and pray for those who persecute you, that you may be children of your Father in heaven. He causes his sun to rise on the evil and the good, and sends rain on the righteous and the unrighteous. If you love those who love you, what reward will you get? Are not even the tax collectors doing that? And if you greet only your own people, what are you doing more than others? Do not even pagans do that? Be perfect, therefore, as your heavenly Father is perfect.',
+                commentary: 'The ultimate expression of kingdom ethics: love that extends even to enemies. This reflects God\'s own character of universal love and calls believers to divine-like perfection in love.',
+                churchFathers: 'St. John Chrysostom: "For if ye love them that love you, what do ye more than others? This is nature, not virtue; this is the tyranny of reciprocal kindness, not the freedom of spontaneous goodness." St. Augustine: "Perfect, therefore, as your Father is perfect. That is, as He makes His sun to rise on the evil and the good, so do ye also show your kindness to the good and evil."',
+                reflection: 'Who is difficult for you to love? How can you practically show love to someone who has hurt you?'
+            },
+            {
+                id: 'giving',
+                chapter: 6,
+                verses: '1-4',
+                title: 'Giving to the Needy',
+                text: 'Be careful not to practice your righteousness in front of others to be seen by them. If you do, you will have no reward from your Father in heaven. So when you give to the needy, do not announce it with trumpets, as the hypocrites do in the synagogues and on the streets, to be honored by others. Truly I tell you, they have received their reward in full. But when you give to the needy, do not let your left hand know what your right hand is doing, so that your giving may be in secret. Then your Father, who sees what is done in secret, will reward you.',
+                commentary: 'Jesus addresses the motivation behind religious acts. True righteousness seeks God\'s approval, not human recognition. Secret giving reflects a heart focused on God rather than self-promotion.',
+                churchFathers: 'St. John Chrysostom: "For if thou give alms to be seen of men, thou art not showing mercy, but acting a part; thou art not clothing the naked, but stripping thyself of righteousness." St. Augustine: "When we do good works to be praised by men, we receive our reward from men; but when we do them to please God, we receive our reward from God."',
+                reflection: 'What motivates your acts of service and generosity? How can you serve others without seeking recognition?'
+            },
+            {
+                id: 'prayer',
+                chapter: 6,
+                verses: '5-15',
+                title: 'Prayer and the Lord\'s Prayer',
+                text: 'And when you pray, do not be like the hypocrites, for they love to pray standing in the synagogues and on the street corners to be seen by others. Truly I tell you, they have received their reward in full. But when you pray, go into your room, close the door and pray to your Father, who is unseen. Then your Father, who sees what is done in secret, will reward you. And when you pray, do not keep on babbling like pagans, for they think they will be heard because of their many words. Do not be like them, for your Father knows what you need before you ask him. This, then, is how you should pray: Our Father in heaven, hallowed be your name, your kingdom come, your will be done, on earth as it is in heaven. Give us today our daily bread. And forgive us our debts, as we also have forgiven our debtors. And lead us not into temptation, but deliver us from the evil one. For if you forgive other people when they sin against you, your heavenly Father will also forgive you. But if you do not forgive others their sins, your Father will not forgive your sins.',
+                commentary: 'Jesus teaches both the manner and content of prayer. The Lord\'s Prayer provides a model that prioritizes God\'s glory, seeks His provision, and emphasizes forgiveness as central to our relationship with God and others.',
+                churchFathers: 'St. John Chrysostom: "He hath taught us to make our prayer common, in behalf of our brethren also. For He said not \'My Father,\' but \'Our Father,\' offering up his supplications for the body in common." St. Augustine: "In the Lord\'s Prayer, nothing is asked for temporal things, but all for eternal; nothing for the body, but all for the soul."',
+                reflection: 'How does the Lord\'s Prayer shape your own prayer life? Is there someone you need to forgive?'
+            },
+            {
+                id: 'fasting',
+                chapter: 6,
+                verses: '16-18',
+                title: 'Fasting',
+                text: 'When you fast, do not look somber as the hypocrites do, for they disfigure their faces to show others they are fasting. Truly I tell you, they have received their reward in full. But when you fast, put oil on your head and wash your face, so that it will not be obvious to others that you are fasting, but only to your Father, who is unseen; and your Father, who sees what is done in secret, will reward you.',
+                commentary: 'Like giving and prayer, fasting should be done for God\'s eyes alone. The spiritual discipline loses its value when it becomes a display of piety rather than genuine devotion.',
+                churchFathers: 'St. John Chrysostom: "For not the appearing to fast, but the fast itself, is what God seeks. Since if thou do it for display, thou hast thy reward; but if for God\'s sake, then God will reward thee." St. Jerome: "Let your fasts be works of the heart, not food for the eyes."',
+                reflection: 'What spiritual disciplines do you practice in secret? How can you cultivate a heart that seeks God rather than human approval?'
+            },
+            {
+                id: 'treasures',
+                chapter: 6,
+                verses: '19-24',
+                title: 'Treasures and Masters',
+                text: 'Do not store up for yourselves treasures on earth, where moths and vermin destroy, and where thieves break in and steal. But store up for yourselves treasures in heaven, where moths and vermin do not destroy, and where thieves do not break in and steal. For where your treasure is, there your heart will be also. The eye is the lamp of the body. If your eyes are healthy, your whole body will be full of light. But if your eyes are unhealthy, your whole body will be full of darkness. If then the light within you is darkness, how great is that darkness! No one can serve two masters. Either you will hate the one and love the other, or you will be devoted to the one and despise the other. You cannot serve both God and money.',
+                commentary: 'Jesus reveals the connection between our values and our hearts. What we treasure shapes our character and priorities. The choice between earthly and heavenly treasures is ultimately a choice between masters.',
+                churchFathers: 'St. John Chrysostom: "Where thy treasure is, there will thy heart be also. That is, if thou lay up treasure in heaven, thou wilt have thy heart in heaven; but if on earth, thou wilt be nailed down to the earth." St. Augustine: "No man can serve two masters, for either he will hate the one and love the other, or he will hold to the one and despise the other."',
+                reflection: 'What do you treasure most? How do your spending and saving habits reflect your spiritual priorities?'
+            },
+            {
+                id: 'worry',
+                chapter: 6,
+                verses: '25-34',
+                title: 'Do Not Worry',
+                text: 'Therefore I tell you, do not worry about your life, what you will eat or drink; or about your body, what you will wear. Is not life more than food, and the body more than clothes? Look at the birds of the air; they do not sow or reap or store away in barns, and yet your heavenly Father feeds them. Are you not much more valuable than they? Can any one of you by worrying add a single hour to your life? And why do you worry about clothes? See how the flowers of the field grow. They do not labor or spin. Yet I tell you that not even Solomon in all his splendor was dressed like one of these. If that is how God clothes the grass of the field, which is here today and tomorrow is thrown into the fire, will he not much more clothe you—you of little faith? So do not worry, saying, "What shall we eat?" or "What shall we drink?" or "What shall we wear?" For the pagans run after all these things, and your heavenly Father knows that you need them. But seek first his kingdom and his righteousness, and all these things will be given to you as well. Therefore do not worry about tomorrow, for tomorrow will worry about itself. Each day has enough trouble of its own.',
+                commentary: 'Jesus addresses anxiety with the assurance of God\'s providential care. The antidote to worry is trust in God\'s character and commitment to seek His kingdom first. This passage calls for practical faith in daily life.',
+                churchFathers: 'St. John Chrysostom: "If God so clothe the grass, which today is, and tomorrow is cast into the oven, shall He not much more clothe you? Here He shows the greatness of His providence, and our own dignity." St. Augustine: "Seek ye first the kingdom of God and His righteousness, and all these things shall be added unto you. That is, seek the eternal, and ye shall receive the temporal also."',
+                reflection: 'What worries consume your thoughts? How can you practically "seek first the kingdom" in your current circumstances?'
+            },
+            {
+                id: 'judging',
+                chapter: 7,
+                verses: '1-6',
+                title: 'Judging Others',
+                text: 'Do not judge, or you too will be judged. For in the same way you judge others, you will be judged, and with the measure you use, it will be measured to you. Why do you look at the speck of sawdust in your brother\'s eye and pay no attention to the plank in your own eye? How can you say to your brother, "Let me take the speck out of your eye," when all the time there is a plank in your own eye? You hypocrite, first take the plank out of your own eye, and then you will see clearly to remove the speck from your brother\'s eye. Do not give dogs what is sacred; do not throw your pearls to pigs. If you do, they may trample them under their feet, and turn and tear you to pieces.',
+                commentary: 'Jesus warns against hypocritical judgment while calling for wise discernment. Self-examination must precede correction of others. The goal is restoration, not condemnation, but wisdom is needed in how we share truth.',
+                churchFathers: 'St. John Chrysostom: "Judge not, that ye be not judged. See here, how He did not say, \'Punish not,\' but \'Judge not;\' that is, be not bitter in pronouncing sentence." St. Augustine: "It is one thing to sin through human frailty, another to sin through diabolical pride. Judge not, therefore, if you would not be judged."',
+                reflection: 'Are you more aware of others\' faults than your own? How can you practice both humility and wise discernment?'
+            },
+            {
+                id: 'ask-seek-knock',
+                chapter: 7,
+                verses: '7-12',
+                title: 'Ask, Seek, Knock',
+                text: 'Ask and it will be given to you; seek and you will find; knock and the door will be opened to you. For everyone who asks receives; the one who seeks finds; and to the one who knocks, the door will be opened. Which of you, if your son asks for bread, will give him a stone? Or if he asks for a fish, will give him a snake? If you, then, though you are evil, know how to give good gifts to your children, how much more will your Father in heaven give good gifts to those who ask him! So in everything, do to others what you would have them do to you, for this sums up the Law and the Prophets.',
+                commentary: 'Jesus encourages persistent prayer with confidence in God\'s goodness. The Golden Rule serves as both the climax of this teaching and a summary of ethical living that reflects God\'s character.',
+                churchFathers: 'St. John Chrysostom: "Ask, and it shall be given you. Here He shows that we need much earnestness, and He gives us great encouragement in our petitions, and makes us trustful in our prayers." St. Augustine: "Therefore, whatsoever ye would that men should do to you, do ye even so to them. This is the law and the prophets. This is the rule of justice, the most equitable law."',
+                reflection: 'How does understanding God as a loving Father change your approach to prayer? How are you living out the Golden Rule?'
+            },
+            {
+                id: 'two-gates',
+                chapter: 7,
+                verses: '13-14',
+                title: 'The Narrow and Wide Gates',
+                text: 'Enter through the narrow gate. For wide is the gate and broad is the road that leads to destruction, and many enter through it. But small is the gate and narrow the road that leads to life, and only a few find it.',
+                commentary: 'Jesus presents the reality of two paths in life. The way of discipleship is challenging and requires intentional choice, while the way of the world appears easier but leads to destruction.',
+                churchFathers: 'St. John Chrysostom: "Enter ye in at the strait gate. Having finished His discourse concerning almsgiving, and prayer, and fasting, and not judging, and the rest, He comes to the end of His teaching." St. Jerome: "The gate is narrow and the way is hard that leads to life. It is not said that the way is impossible, but that it is hard and difficult."',
+                reflection: 'What makes the narrow gate challenging for you? How do you stay committed to the difficult path of discipleship?'
+            },
+            {
+                id: 'false-prophets',
+                chapter: 7,
+                verses: '15-23',
+                title: 'True and False Prophets',
+                text: 'By their fruit you will recognize them. Do people pick grapes from thornbushes, or figs from thistles? Likewise, every good tree bears good fruit, but a bad tree bears bad fruit. A good tree cannot bear bad fruit, and a bad tree cannot bear good fruit. Every tree that does not bear good fruit is cut down and thrown into the fire. Thus, by their fruit you will recognize them. Not everyone who says to me, "Lord, Lord," will enter the kingdom of heaven, but only the one who does the will of my Father who is in heaven. Many will say to me on that day, "Lord, Lord, did we not prophesy in your name and in your name drive out demons and in your name perform many miracles?" Then I will tell them plainly, "I never knew you. Away from me, you evildoers!"',
+                commentary: 'Jesus warns against false teachers and emphasizes that true discipleship is evidenced by fruit—the character and actions that flow from genuine faith. Religious activity without relationship is meaningless.',
+                churchFathers: 'St. John Chrysostom: "By their fruits ye shall know them. He calls their disciples and their works fruits. For nothing is so apt to catch the simple as the name of virtue." St. Augustine: "Not every one that saith unto me, Lord, Lord, shall enter into the kingdom of heaven. It is not enough to call Christ Lord; we must also do the will of the Father."',
+                reflection: 'What fruit is your life producing? How do you distinguish between genuine and false spiritual leadership?'
+            },
+            {
+                id: 'wise-foolish-builders',
+                chapter: 7,
+                verses: '24-29',
+                title: 'The Wise and Foolish Builders',
+                text: 'Therefore everyone who hears these words of mine and puts them into practice is like a wise man who built his house on the rock. The rain came down, the streams rose, and the winds blew and beat against that house; yet it did not fall, because it had its foundation on the rock. But everyone who hears these words of mine and does not put them into practice is like a foolish man who built his house on sand. The rain came down, the streams rose, and the winds blew and beat against that house, and it fell with a great crash. When Jesus finished saying these things, the crowds were amazed at his teaching, because he taught as one who had authority, and not as their teachers of the law.',
+                commentary: 'Jesus concludes with a parable emphasizing that hearing his words is not enough—they must be practiced. The foundation of our lives is tested by storms, and only obedience to Christ provides lasting security.',
+                churchFathers: 'St. John Chrysostom: "Therefore whosoever heareth these sayings of mine, and doeth them, I will liken him unto a wise man, which built his house upon a rock. See how He ends with the very thing wherewith He began. For as in the beginning He blessed them that are persecuted, so here too He blesses them that do His sayings." St. Augustine: "He who hears and does not is like a man who built his house upon the sand. The house is the man himself; the rains, floods, and winds are the temptations of this world."',
+                reflection: 'What storms in life have tested your foundation? How are you building your life on the solid rock of Christ\'s teachings?'
+            }
+        ];
+
+        // State management
+        let darkMode = localStorage.getItem('darkMode') === 'true';
+        let reflections = JSON.parse(localStorage.getItem('reflections') || '{}');
+        let bookmarks = JSON.parse(localStorage.getItem('bookmarks') || '[]');
+        let currentReflectionId = null;
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDarkMode();
+            renderScripture();
+            setupEventListeners();
+            setupScrollProgress();
+        });
+
+        function initializeDarkMode() {
+            if (darkMode) {
+                document.getElementById('body').classList.add('dark', 'bg-charcoal', 'text-gray-100');
+                document.getElementById('body').classList.remove('bg-ivory', 'text-gray-900');
+            }
+        }
+
+        function renderScripture() {
+            const container = document.getElementById('scriptureContent');
+            container.innerHTML = scriptureData.map(passage => `
+                <div class="passage-card mb-6 sm:mb-12 p-4 sm:p-8 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 transition-all duration-300 hover:shadow-md" data-passage-id="${passage.id}">
+                    <div class="flex justify-between items-start mb-4 sm:mb-6">
+                        <div class="flex-1 min-w-0 pr-3">
+                            <h2 class="text-xl sm:text-2xl font-semibold text-gray-800 dark:text-gray-100 mb-1 sm:mb-2 leading-tight">${passage.title}</h2>
+                            <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-inter">Matthew ${passage.chapter}:${passage.verses}</p>
+                        </div>
+                        <div class="flex gap-1 sm:gap-2 flex-shrink-0">
+                            <button class="bookmark-btn p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 transition-colors touch-manipulation ${bookmarks.includes(passage.id) ? 'text-gold' : 'text-gray-400'}" data-passage-id="${passage.id}">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z"></path>
+                                </svg>
+                            </button>
+                            <button class="reflect-btn p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 transition-colors text-gray-400 hover:text-forest touch-manipulation" data-passage-id="${passage.id}">
+                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="scripture-text text-base sm:text-lg leading-relaxed text-gray-700 dark:text-gray-300 mb-4 sm:mb-6">
+                        ${passage.text}
+                    </div>
+                    
+                    <div class="commentary-section">
+                        <button class="commentary-toggle flex items-center gap-2 text-forest dark:text-gold hover:text-forest/80 dark:hover:text-gold/80 active:text-forest/90 dark:active:text-gold/90 transition-colors font-inter text-sm font-medium touch-manipulation" data-passage-id="${passage.id}">
+                            <svg class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                            Commentary & Reflection
+                        </button>
+                        
+                        <div class="commentary-content hidden mt-3 sm:mt-4 p-3 sm:p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <div class="mb-3 sm:mb-4">
+                                <h4 class="font-medium text-gray-800 dark:text-gray-200 font-inter mb-2 text-sm sm:text-base">Commentary:</h4>
+                                <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">${passage.commentary}</p>
+                            </div>
+                            ${passage.churchFathers ? `
+                                <div class="mb-3 sm:mb-4">
+                                    <h4 class="font-medium text-gray-800 dark:text-gray-200 font-inter mb-2 text-sm sm:text-base">Church Fathers:</h4>
+                                    <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed italic">${passage.churchFathers}</p>
+                                </div>
+                            ` : ''}
+                            <div>
+                                <h4 class="font-medium text-gray-800 dark:text-gray-200 font-inter mb-2 text-sm sm:text-base">Reflection Question:</h4>
+                                <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed italic">${passage.reflection}</p>
+                            </div>
+                            ${reflections[passage.id] ? `
+                                <div class="mt-3 sm:mt-4 p-3 bg-white dark:bg-gray-600 rounded border-l-4 border-gold">
+                                    <h5 class="font-medium text-gray-800 dark:text-gray-200 font-inter text-sm mb-1">Your Reflection:</h5>
+                                    <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">${reflections[passage.id]}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Add event listeners for interactive elements
+            setupPassageEventListeners();
+        }
+
+        function setupPassageEventListeners() {
+            // Commentary toggles
+            document.querySelectorAll('.commentary-toggle').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const passageId = this.dataset.passageId;
+                    const content = this.nextElementSibling;
+                    const icon = this.querySelector('svg');
+                    
+                    if (content.classList.contains('hidden')) {
+                        content.classList.remove('hidden');
+                        content.style.animation = 'slideDown 0.3s ease-out';
+                        icon.style.transform = 'rotate(180deg)';
+                    } else {
+                        content.classList.add('hidden');
+                        icon.style.transform = 'rotate(0deg)';
+                    }
+                });
+            });
+
+            // Bookmark buttons
+            document.querySelectorAll('.bookmark-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const passageId = this.dataset.passageId;
+                    toggleBookmark(passageId);
+                    this.classList.toggle('text-gold');
+                    this.classList.toggle('text-gray-400');
+                });
+            });
+
+            // Reflection buttons
+            document.querySelectorAll('.reflect-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const passageId = this.dataset.passageId;
+                    openReflectionModal(passageId);
+                });
+            });
+        }
+
+        function setupEventListeners() {
+            // Dark mode toggle
+            document.getElementById('darkModeToggle').addEventListener('click', toggleDarkMode);
+
+            // Export notes
+            document.getElementById('exportNotes').addEventListener('click', exportNotes);
+
+            // Reflection modal
+            document.getElementById('closeReflection').addEventListener('click', closeReflectionModal);
+            document.getElementById('saveReflection').addEventListener('click', saveReflection);
+            
+            // Close modal on backdrop click
+            document.getElementById('reflectionModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeReflectionModal();
+                }
+            });
+        }
+
+        function setupScrollProgress() {
+            window.addEventListener('scroll', function() {
+                const scrollTop = window.pageYOffset;
+                const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+                const scrollPercent = (scrollTop / docHeight) * 100;
+                document.getElementById('progressBar').style.width = scrollPercent + '%';
+            });
+        }
+
+        function toggleDarkMode() {
+            darkMode = !darkMode;
+            localStorage.setItem('darkMode', darkMode);
+            
+            const body = document.getElementById('body');
+            if (darkMode) {
+                body.classList.add('dark', 'bg-charcoal', 'text-gray-100');
+                body.classList.remove('bg-ivory', 'text-gray-900');
+            } else {
+                body.classList.remove('dark', 'bg-charcoal', 'text-gray-100');
+                body.classList.add('bg-ivory', 'text-gray-900');
+            }
+        }
+
+        function toggleBookmark(passageId) {
+            const index = bookmarks.indexOf(passageId);
+            if (index > -1) {
+                bookmarks.splice(index, 1);
+            } else {
+                bookmarks.push(passageId);
+            }
+            localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+        }
+
+        function openReflectionModal(passageId) {
+            currentReflectionId = passageId;
+            const passage = scriptureData.find(p => p.id === passageId);
+            
+            document.getElementById('reflectionTitle').textContent = `Reflection: ${passage.title}`;
+            document.getElementById('reflectionPassage').textContent = `"${passage.text.substring(0, 150)}..."`;
+            document.getElementById('reflectionText').value = reflections[passageId] || '';
+            document.getElementById('reflectionModal').classList.remove('hidden');
+            
+            // Focus on textarea
+            setTimeout(() => {
+                document.getElementById('reflectionText').focus();
+            }, 100);
+        }
+
+        function closeReflectionModal() {
+            document.getElementById('reflectionModal').classList.add('hidden');
+            currentReflectionId = null;
+        }
+
+        function saveReflection() {
+            const reflectionText = document.getElementById('reflectionText').value.trim();
+            if (reflectionText && currentReflectionId) {
+                reflections[currentReflectionId] = reflectionText;
+                localStorage.setItem('reflections', JSON.stringify(reflections));
+                
+                // Update the display
+                renderScripture();
+                closeReflectionModal();
+                
+                // Show success message
+                showNotification('Reflection saved successfully!');
+            }
+        }
+
+        function exportNotes() {
+            const exportData = {
+                reflections: reflections,
+                bookmarks: bookmarks,
+                exportDate: new Date().toISOString()
+            };
+            
+            let exportText = "Sermon on the Mount - Personal Reflections\n";
+            exportText += "=" .repeat(50) + "\n\n";
+            
+            scriptureData.forEach(passage => {
+                if (reflections[passage.id]) {
+                    exportText += `${passage.title} (Matthew ${passage.chapter}:${passage.verses})\n`;
+                    exportText += "-".repeat(30) + "\n";
+                    exportText += `Reflection: ${reflections[passage.id]}\n\n`;
+                }
+            });
+            
+            // Create and download file
+            const blob = new Blob([exportText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sermon-on-the-mount-reflections.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification('Notes exported successfully!');
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 bg-forest text-white px-6 py-3 rounded-lg shadow-lg z-50 font-inter';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'fadeOut 0.3s ease-out';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Add CSS animations and mobile styles
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideDown {
+                from { opacity: 0; transform: translateY(-10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            
+            @keyframes fadeOut {
+                from { opacity: 1; }
+                to { opacity: 0; }
+            }
+            
+            .passage-card {
+                scroll-margin-top: 80px;
+            }
+            
+            @media (min-width: 640px) {
+                .passage-card {
+                    scroll-margin-top: 100px;
+                }
+            }
+            
+            .prose {
+                max-width: none;
+            }
+            
+            /* Touch-friendly interactions */
+            .touch-manipulation {
+                touch-action: manipulation;
+            }
+            
+            /* Prevent text selection on buttons */
+            button {
+                -webkit-user-select: none;
+                -moz-user-select: none;
+                -ms-user-select: none;
+                user-select: none;
+            }
+            
+            /* Improve text readability on mobile */
+            @media (max-width: 639px) {
+                .scripture-text {
+                    line-height: 1.7;
+                }
+                
+                /* Ensure proper spacing for touch targets */
+                .commentary-toggle {
+                    min-height: 44px;
+                    padding: 12px 0;
+                }
+            }
+            
+            /* Smooth scrolling */
+            html {
+                scroll-behavior: smooth;
+            }
+            
+            /* Better focus states for accessibility */
+            button:focus-visible {
+                outline: 2px solid #d4af37;
+                outline-offset: 2px;
+            }
+            
+            textarea:focus-visible {
+                outline: 2px solid #d4af37;
+                outline-offset: 2px;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'980a3f91961f53e1',t:'MTc1ODEyOTM1NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
